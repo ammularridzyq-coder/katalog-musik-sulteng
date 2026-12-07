@@ -17,7 +17,6 @@ if (fs.existsSync(envFile)) {
   }
 }
 
-
 // Identitas anggota kelompok 
 console.log("Kelompok 2 - Final Project API MUSIK SULTENG");
 console.log("Nadya Syahara Salihin_F5512510002");
