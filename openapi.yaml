@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: MUSIK SULTENG API
   version: 2.0.0
-  description: TODO Anggota 5 — lengkapi semua endpoint, parameter, request body, response, dan security.
+  description: API katalog musik Sulawesi Tengah. Semua request wajib menggunakan API key.
 servers:
   - url: http://localhost:3000
 components:
@@ -15,4 +15,395 @@ components:
       type: http
       scheme: bearer
       bearerFormat: HMAC-SHA256
-paths: {}
+  schemas:
+    GenreInput:
+      type: object
+      required: [nama, kategori]
+      properties:
+        nama: {type: string, minLength: 2, maxLength: 50}
+        kategori: {type: string, enum: [tradisional, modern]}
+        deskripsi: {type: string, nullable: true}
+    MusisiInput:
+      type: object
+      required: [nama, kabupatenKota, genreId]
+      properties:
+        nama: {type: string, minLength: 2, maxLength: 100}
+        kabupatenKota: {type: string}
+        genreId: {type: integer, minimum: 1}
+        deskripsi: {type: string, nullable: true}
+        judulWikipedia: {type: string, nullable: true}
+    AlbumInput:
+      type: object
+      required: [judul, musisiId, tahun]
+      properties:
+        judul: {type: string, minLength: 1, maxLength: 150}
+        musisiId: {type: integer, minimum: 1}
+        tahun: {type: integer, minimum: 1900}
+        rating: {type: number, minimum: 1, maximum: 5, nullable: true}
+    LaguInput:
+      type: object
+      required: [judul, albumId]
+      properties:
+        judul: {type: string, minLength: 1, maxLength: 150}
+        albumId: {type: integer, minimum: 1}
+        durasiDetik: {type: integer, minimum: 1, maximum: 3600, nullable: true}
+        pencipta: {type: string, maxLength: 100, nullable: true}
+    Error:
+      type: object
+      properties:
+        pesan: {type: string}
+security:
+  - ApiKeyAuth: []
+paths:
+  /auth/login:
+    post:
+      summary: Login dan memperoleh token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string, format: password}
+      responses:
+        '200': {description: Token berhasil dibuat}
+        '401': {description: Kredensial salah}
+  /auth/me:
+    get:
+      summary: Informasi pemilik token
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      responses:
+        '200': {description: Pengguna terautentikasi}
+        '401': {description: Token tidak valid atau kedaluwarsa}
+  /v2/genre:
+    get:
+      summary: Daftar genre
+      parameters:
+        - in: query
+          name: q
+          schema: {type: string}
+          description: Filter teks bila didukung resource
+      responses:
+        '200': {description: Daftar genre}
+        '401': {description: API key tidak valid}
+    post:
+      summary: Tambah genre (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GenreInput'}
+      responses:
+        '201': {description: Data dibuat}
+        '400': {description: Validasi gagal}
+        '401': {description: Token tidak ada atau tidak valid}
+        '403': {description: Role tidak berhak}
+  /v2/genre/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      summary: Detail genre beserta relasi/pengayaan bila tersedia
+      responses:
+        '200': {description: Detail data}
+        '400': {description: ID tidak valid}
+        '404': {description: Data tidak ditemukan}
+    put:
+      summary: Ubah genre (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GenreInput'}
+      responses:
+        '200': {description: Data diubah}
+        '400': {description: Validasi gagal}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+    delete:
+      summary: Hapus genre (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      responses:
+        '200': {description: Data dihapus}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+        '409': {description: Data masih direferensikan}
+  /v1/genre:
+    get:
+      deprecated: true
+      summary: Daftar genre dengan format kompatibilitas lama
+      responses:
+        '200': {description: Respons berisi items dan header Sunset}
+  /v2/musisi:
+    get:
+      summary: Daftar musisi
+      parameters:
+        - in: query
+          name: q
+          schema: {type: string}
+          description: Filter teks bila didukung resource
+      responses:
+        '200': {description: Daftar musisi}
+        '401': {description: API key tidak valid}
+    post:
+      summary: Tambah musisi (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MusisiInput'}
+      responses:
+        '201': {description: Data dibuat}
+        '400': {description: Validasi gagal}
+        '401': {description: Token tidak ada atau tidak valid}
+        '403': {description: Role tidak berhak}
+  /v2/musisi/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      summary: Detail musisi beserta relasi/pengayaan bila tersedia
+      responses:
+        '200': {description: Detail data}
+        '400': {description: ID tidak valid}
+        '404': {description: Data tidak ditemukan}
+    put:
+      summary: Ubah musisi (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MusisiInput'}
+      responses:
+        '200': {description: Data diubah}
+        '400': {description: Validasi gagal}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+    delete:
+      summary: Hapus musisi (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      responses:
+        '200': {description: Data dihapus}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+        '409': {description: Data masih direferensikan}
+  /v1/musisi:
+    get:
+      deprecated: true
+      summary: Daftar musisi dengan format kompatibilitas lama
+      responses:
+        '200': {description: Respons berisi items dan header Sunset}
+  /v2/album:
+    get:
+      summary: Daftar album
+      parameters:
+        - in: query
+          name: q
+          schema: {type: string}
+          description: Filter teks bila didukung resource
+      responses:
+        '200': {description: Daftar album}
+        '401': {description: API key tidak valid}
+    post:
+      summary: Tambah album (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AlbumInput'}
+      responses:
+        '201': {description: Data dibuat}
+        '400': {description: Validasi gagal}
+        '401': {description: Token tidak ada atau tidak valid}
+        '403': {description: Role tidak berhak}
+  /v2/album/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      summary: Detail album beserta relasi/pengayaan bila tersedia
+      responses:
+        '200': {description: Detail data}
+        '400': {description: ID tidak valid}
+        '404': {description: Data tidak ditemukan}
+    put:
+      summary: Ubah album (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AlbumInput'}
+      responses:
+        '200': {description: Data diubah}
+        '400': {description: Validasi gagal}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+    delete:
+      summary: Hapus album (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      responses:
+        '200': {description: Data dihapus}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+        '409': {description: Data masih direferensikan}
+  /v1/album:
+    get:
+      deprecated: true
+      summary: Daftar album dengan format kompatibilitas lama
+      responses:
+        '200': {description: Respons berisi items dan header Sunset}
+  /v2/lagu:
+    get:
+      summary: Daftar lagu
+      parameters:
+        - in: query
+          name: q
+          schema: {type: string}
+          description: Filter teks bila didukung resource
+      responses:
+        '200': {description: Daftar lagu}
+        '401': {description: API key tidak valid}
+    post:
+      summary: Tambah lagu (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LaguInput'}
+      responses:
+        '201': {description: Data dibuat}
+        '400': {description: Validasi gagal}
+        '401': {description: Token tidak ada atau tidak valid}
+        '403': {description: Role tidak berhak}
+  /v2/lagu/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      summary: Detail lagu beserta relasi/pengayaan bila tersedia
+      responses:
+        '200': {description: Detail data}
+        '400': {description: ID tidak valid}
+        '404': {description: Data tidak ditemukan}
+    put:
+      summary: Ubah lagu (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LaguInput'}
+      responses:
+        '200': {description: Data diubah}
+        '400': {description: Validasi gagal}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+    delete:
+      summary: Hapus lagu (admin)
+      security: [{ApiKeyAuth: [], BearerAuth: []}]
+      responses:
+        '200': {description: Data dihapus}
+        '401': {description: Tidak terautentikasi}
+        '403': {description: Tidak berhak}
+        '404': {description: Data tidak ditemukan}
+        '409': {description: Data masih direferensikan}
+  /v1/lagu:
+    get:
+      deprecated: true
+      summary: Daftar lagu dengan format kompatibilitas lama
+      responses:
+        '200': {description: Respons berisi items dan header Sunset}
+  /v1/genre/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      deprecated: true
+      summary: Detail genre versi kompatibilitas lama
+      responses:
+        '200': {description: Data dalam properti items dan header Sunset}
+        '404': {description: Data tidak ditemukan}
+  /v1/musisi/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      deprecated: true
+      summary: Detail musisi versi kompatibilitas lama
+      responses:
+        '200': {description: Data dalam properti items dan header Sunset}
+        '404': {description: Data tidak ditemukan}
+  /v1/album/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      deprecated: true
+      summary: Detail album versi kompatibilitas lama
+      responses:
+        '200': {description: Data dalam properti items dan header Sunset}
+        '404': {description: Data tidak ditemukan}
+  /v1/lagu/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: {type: integer, minimum: 1}
+    get:
+      deprecated: true
+      summary: Detail lagu versi kompatibilitas lama
+      responses:
+        '200': {description: Data dalam properti items dan header Sunset}
+        '404': {description: Data tidak ditemukan}
+  /graphql:
+    post:
+      summary: GraphQL query dan mutation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: {type: string}
+                variables: {type: object}
+                operationName: {type: string}
+      responses:
+        '200': {description: GraphQL result}
+        '400': {description: Query tidak valid}
+        '401': {description: Mutation tanpa token}
+        '403': {description: Role tidak berhak melakukan mutation}
+
+ 
