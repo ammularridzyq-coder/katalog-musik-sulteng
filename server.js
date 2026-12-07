@@ -10,6 +10,7 @@ const http = require('http');
 const { AppError } = require('./src/errors');
 const { kirim } = require('./src/http-util');
 const routesV2 = require('./src/routes-v2');
+const routesV1 = require('./src/routes-v1');
 
 const PORT = process.env.PORT || 3000;
 
@@ -17,6 +18,7 @@ const PORT = process.env.PORT || 3000;
 // Setiap anggota hanya menambah satu baris pada tabel ini.
 const RUTE = {
   v2: routesV2.tangani,
+  v1: routesV1.tangani,
 };
 
 const server = http.createServer(async (req, res) => {
