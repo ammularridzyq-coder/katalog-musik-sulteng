@@ -20,7 +20,7 @@ const PERKAYA = {
 };
 
 // bagian = sisa path setelah /v2, contoh: ["album", "3"]
-async function tangani(req, res, url, bagian) {
+async function tangani(req, res, url, bagian, user, auth) {
   const [namaSumber, id] = bagian;
   // hasOwnProperty: mencegah nama seperti "constructor" dianggap resource
   if (!Object.prototype.hasOwnProperty.call(SUMBER, namaSumber) || bagian.length > 2) {
@@ -29,8 +29,10 @@ async function tangani(req, res, url, bagian) {
   const sumber = SUMBER[namaSumber];
   const metode = req.method;
 
-  // Anggota 1: pemeriksaan token dan role untuk POST, PUT, DELETE dipasang di sini.
-
+  if (metode !== 'GET') {
+    auth.requireRole(user, ['admin']);
+  }
+  
   if (id === undefined) {
     // GET /v2/{sumber} : daftar (bisa difilter lewat query string)
     if (metode === 'GET') {
