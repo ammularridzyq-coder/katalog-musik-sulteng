@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: MUSIK SULTENG API
+  version: 2.0.0
+  description: TODO Anggota 5 — lengkapi semua endpoint, parameter, request body, response, dan security.
+servers:
+  - url: http://localhost:3000
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: HMAC-SHA256
+paths: {}
