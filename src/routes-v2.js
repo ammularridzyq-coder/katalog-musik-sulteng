@@ -4,7 +4,7 @@
 const { kirim, bacaBody } = require('./http-util');
 const { AppError } = require('./errors');
 const layanan = require('./service');
-
+const pub = require('./public-api');
 const SUMBER = {
   genre: layanan.genre,
   musisi: layanan.musisi,
@@ -15,8 +15,8 @@ const SUMBER = {
 // Titik sambung pengayaan data dari public API (Anggota 3).
 // Isi dengan fungsi async yang menerima data detail dan mengembalikannya beserta data tambahan.
 const PERKAYA = {
-  // musisi: perkayaMusisi,  <- Anggota 3 (Wikipedia)
-  // album: perkayaAlbum,    <- Anggota 3 (iTunes)
+  musisi: async (d) => ({ ...d, publicApi: await pub.wikipediaMusisi(d.nama, d.judulWikipedia) }),
+  album: async (d) => ({ ...d, publicApi: await pub.itunesAlbum(d.judul, layanan.musisi.ambil(d.musisiId).nama) }),
 };
 
 // bagian = sisa path setelah /v2, contoh: ["album", "3"]
