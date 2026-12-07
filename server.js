@@ -36,6 +36,12 @@ const graphqlRoute = require('./src/graphql');
 const PORT = Number(process.env.PORT || 3000);
 const API_KEY = process.env.API_KEY || 'dev-api-key-change-me';
 
+// Tabel rute: awalan URL -> fungsi penangan.
+// Setiap anggota hanya menambah satu baris pada tabel ini.
+const RUTE = {
+  v2: routesV2.tangani,
+  v1: routesV1.tangani,
+};
 console.log('API KEY terbaca dari .env:', Boolean(process.env.API_KEY));
 
 auth.seedUsers();
