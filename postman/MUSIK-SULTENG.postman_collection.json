@@ -10,10 +10,26 @@
     },
     {
       "key": "apiKey",
-      "value": "dev-api-key-change-me"
+      "value": "sulteng-musik-api-key-2026-rahasia-baru"
     },
     {
       "key": "token",
+      "value": ""
+    },
+    {
+      "key": "editorToken",
+      "value": ""
+    },
+    {
+      "key": "testGenreId",
+      "value": ""
+    },
+    {
+      "key": "testAlbumId",
+      "value": ""
+    },
+    {
+      "key": "gqlGenreId",
       "value": ""
     }
   ],
@@ -26,8 +42,13 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Login berhasil\",()=>pm.response.to.have.status(200));",
-              "const d=pm.response.json(); pm.expect(d.token).to.be.a(\"string\"); pm.collectionVariables.set(\"token\",d.token);"
+              "pm.test(\"Login berhasil (200)\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"Token dan role admin valid\", () => {",
+              "  pm.expect(d.token).to.be.a(\"string\");",
+              "  pm.expect(d.user.role).to.eql(\"admin\");",
+              "});",
+              "pm.collectionVariables.set(\"token\", d.token);"
             ]
           }
         }
@@ -35,31 +56,27 @@
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "x-api-key",
-            "value": "{{apiKey}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
         ],
         "url": "{{baseUrl}}/auth/login",
         "body": {
           "mode": "raw",
-          "raw": "{\"username\": \"admin\", \"password\": \"Admin123!\"}"
+          "raw": "{\"username\": \"admin\", \"password\": \"AdminSulteng2026!\"}"
         }
       }
     },
     {
-      "name": "02 API key invalid (negatif)",
+      "name": "02 API key invalid (negatif 401)",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"API key salah ditolak\",()=>pm.response.to.have.status(401));"
+              "pm.test(\"API key salah ditolak (401)\", () => pm.response.to.have.status(401));",
+              "const d = pm.response.json();",
+              "pm.test(\"Pesan error tersedia\", () => pm.expect(d.pesan).to.be.a(\"string\"));"
             ]
           }
         }
@@ -67,16 +84,13 @@
       "request": {
         "method": "GET",
         "header": [
-          {
-            "key": "x-api-key",
-            "value": "invalid-key"
-          }
+          { "key": "x-api-key", "value": "invalid-key" }
         ],
         "url": "{{baseUrl}}/v2/genre"
       }
     },
     {
-      "name": "03 Buat genre admin",
+      "name": "03 POST buat genre oleh admin (201)",
       "event": [
         {
           "listen": "prerequest",
@@ -92,7 +106,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Genre dibuat\",()=>pm.response.to.have.status(201));"
+              "pm.test(\"Genre dibuat (201)\", () => pm.response.to.have.status(201));",
+              "const d = pm.response.json();",
+              "pm.test(\"Body respons memuat data.id dan kategori\", () => {",
+              "  pm.expect(d.data).to.be.an(\"object\");",
+              "  pm.expect(d.data.id).to.be.a(\"number\");",
+              "  pm.expect(d.data.kategori).to.eql(\"tradisional\");",
+              "});",
+              "pm.collectionVariables.set(\"testGenreId\", d.data.id);"
             ]
           }
         }
@@ -100,18 +121,9 @@
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "x-api-key",
-            "value": "{{apiKey}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{token}}"
-          }
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ],
         "url": "{{baseUrl}}/v2/genre",
         "body": {
@@ -121,47 +133,73 @@
       }
     },
     {
-      "name": "04 Login editor",
+      "name": "04 PUT ubah genre oleh admin (200)",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Login editor berhasil\",()=>pm.response.to.have.status(200));",
-              "pm.collectionVariables.set(\"editorToken\",pm.response.json().token);"
+              "pm.test(\"Genre diubah (200)\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"Kategori diperbarui menjadi modern\", () => {",
+              "  pm.expect(d.data.kategori).to.eql(\"modern\");",
+              "  pm.expect(d.data.deskripsi).to.eql(\"Diubah saat pengujian\");",
+              "});"
             ]
           }
         }
       ],
       "request": {
-        "method": "POST",
+        "method": "PUT",
         "header": [
-          {
-            "key": "x-api-key",
-            "value": "{{apiKey}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ],
-        "url": "{{baseUrl}}/auth/login",
+        "url": "{{baseUrl}}/v2/genre/{{testGenreId}}",
         "body": {
           "mode": "raw",
-          "raw": "{\"username\":\"editor\",\"password\":\"Editor123!\"}"
+          "raw": "{\"nama\":\"{{genreName}} Updated\",\"kategori\":\"modern\",\"deskripsi\":\"Diubah saat pengujian\"}"
         }
       }
     },
     {
-      "name": "05 Editor tidak boleh tambah genre (negatif)",
+      "name": "05 DELETE hapus genre uji oleh admin (cleanup 200)",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Role editor ditolak\",()=>pm.response.to.have.status(403));"
+              "pm.test(\"Genre uji dihapus (200)\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"ID yang dihapus sesuai\", () => pm.expect(d.data.id).to.eql(Number(pm.collectionVariables.get(\"testGenreId\"))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/v2/genre/{{testGenreId}}"
+      }
+    },
+    {
+      "name": "06 Login editor",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login editor berhasil (200)\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"Role adalah editor\", () => pm.expect(d.user.role).to.eql(\"editor\"));",
+              "pm.collectionVariables.set(\"editorToken\", d.token);"
             ]
           }
         }
@@ -169,18 +207,36 @@
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "x-api-key",
-            "value": "{{apiKey}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{editorToken}}"
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\":\"editor\",\"password\":\"EditorSulteng2026!\"}"
+        }
+      }
+    },
+    {
+      "name": "07 Editor ditolak tambah genre (negatif 403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Role editor ditolak pada genre (403)\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Pesan penolakan role sesuai\", () => pm.expect(pm.response.json().pesan).to.include(\"izin\"));"
+            ]
           }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{editorToken}}" }
         ],
         "url": "{{baseUrl}}/v2/genre",
         "body": {
@@ -190,62 +246,26 @@
       }
     },
     {
-      "name": "06 Daftar genre v2",
+      "name": "08 Editor boleh POST & PUT album (201)",
       "event": [
         {
-          "listen": "test",
+          "listen": "prerequest",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Status sesuai\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+              "pm.collectionVariables.set(\"albumTitle\", \"Album Editor \" + Date.now());"
             ]
           }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "x-api-key",
-            "value": "{{apiKey}}"
-          }
-        ],
-        "url": "{{baseUrl}}/v2/genre"
-      }
-    },
-    {
-      "name": "07 Daftar genre v1",
-      "event": [
+        },
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"v1 tersedia\",()=>pm.response.to.have.status(200)); pm.test(\"Sunset header ada\",()=>pm.expect(pm.response.headers.get(\"Sunset\")).to.exist);"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "x-api-key",
-            "value": "{{apiKey}}"
-          }
-        ],
-        "url": "{{baseUrl}}/v1/genre"
-      }
-    },
-    {
-      "name": "08 GraphQL genres",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Status sesuai\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+              "pm.test(\"Editor berhasil buat album (201)\", () => pm.response.to.have.status(201));",
+              "const d = pm.response.json();",
+              "pm.test(\"Data album tersimpan\", () => pm.expect(d.data.id).to.be.a(\"number\"));",
+              "pm.collectionVariables.set(\"testAlbumId\", d.data.id);"
             ]
           }
         }
@@ -253,20 +273,268 @@
       "request": {
         "method": "POST",
         "header": [
-          {
-            "key": "x-api-key",
-            "value": "{{apiKey}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{editorToken}}" }
+        ],
+        "url": "{{baseUrl}}/v2/album",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"judul\": \"{{albumTitle}}\", \"musisiId\": 1, \"tahun\": 2025}"
+        }
+      }
+    },
+    {
+      "name": "09 Editor ditolak DELETE album (negatif 403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Editor ditolak hapus album (403)\", () => pm.response.to.have.status(403));"
+            ]
           }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Authorization", "value": "Bearer {{editorToken}}" }
+        ],
+        "url": "{{baseUrl}}/v2/album/{{testAlbumId}}"
+      }
+    },
+    {
+      "name": "10 Admin hapus album uji (cleanup 200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Admin berhasil hapus album uji (200)\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/v2/album/{{testAlbumId}}"
+      }
+    },
+    {
+      "name": "11 Daftar genre v2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"Memiliki properti total dan array data\", () => {",
+              "  pm.expect(d.total).to.be.a(\"number\");",
+              "  pm.expect(d.data).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" }
+        ],
+        "url": "{{baseUrl}}/v2/genre"
+      }
+    },
+    {
+      "name": "12 Daftar album v1 (kompatibilitas MusicVault & Sunset)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"v1 album tersedia (200)\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Sunset & Deprecation header ada\", () => {",
+              "  pm.expect(pm.response.headers.get(\"Sunset\")).to.exist;",
+              "  pm.expect(pm.response.headers.get(\"Deprecation\")).to.eql(\"true\");",
+              "});",
+              "const d = pm.response.json();",
+              "pm.test(\"Format MusicVault menggunakan items, namaAlbum, dan tahunRilis\", () => {",
+              "  pm.expect(d.items).to.be.an(\"array\");",
+              "  if (d.items.length > 0) {",
+              "    pm.expect(d.items[0]).to.have.property(\"namaAlbum\");",
+              "    pm.expect(d.items[0]).to.have.property(\"tahunRilis\");",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" }
+        ],
+        "url": "{{baseUrl}}/v1/album"
+      }
+    },
+    {
+      "name": "13 GraphQL query genres",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"GraphQL query berhasil (200)\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"Data genres dikembalikan tanpa error\", () => {",
+              "  pm.expect(d.errors).to.be.undefined;",
+              "  pm.expect(d.data.genres).to.be.an(\"array\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
         ],
         "url": "{{baseUrl}}/graphql",
         "body": {
           "mode": "raw",
           "raw": "{\"query\": \"{ genres { id nama kategori } }\"}"
         }
+      }
+    },
+    {
+      "name": "14 GraphQL mutation tanpa token (negatif 401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Mutation tanpa token ditolak (401)\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Pesan error autentikasi jelas\", () => pm.expect(pm.response.json().pesan).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/graphql",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"query\": \"mutation { tambahGenre(nama: \\\"GQL NoAuth\\\", kategori: \\\"tradisional\\\") { id nama } }\"}"
+        }
+      }
+    },
+    {
+      "name": "15 GraphQL mutation role editor (negatif 403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Mutation tambahGenre oleh editor ditolak (403)\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Pesan error otorisasi sesuai\", () => pm.expect(pm.response.json().pesan).to.include(\"izin\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{editorToken}}" }
+        ],
+        "url": "{{baseUrl}}/graphql",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"query\": \"mutation { tambahGenre(nama: \\\"GQL Editor\\\", kategori: \\\"modern\\\") { id nama } }\"}"
+        }
+      }
+    },
+    {
+      "name": "16 GraphQL mutation admin & cleanup",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"gqlGenreName\", \"Genre GQL \" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Mutation tambahGenre oleh admin berhasil (200)\", () => pm.response.to.have.status(200));",
+              "const d = pm.response.json();",
+              "pm.test(\"Data hasil mutation valid\", () => {",
+              "  pm.expect(d.data.tambahGenre.id).to.be.a(\"number\");",
+              "  pm.expect(d.data.tambahGenre.kategori).to.eql(\"tradisional\");",
+              "});",
+              "pm.collectionVariables.set(\"gqlGenreId\", d.data.tambahGenre.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/graphql",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"query\": \"mutation($nama: String!, $kategori: String!) { tambahGenre(nama: $nama, kategori: $kategori) { id nama kategori } }\", \"variables\": {\"nama\": \"{{gqlGenreName}}\", \"kategori\": \"tradisional\"}}"
+        }
+      }
+    },
+    {
+      "name": "17 Cleanup genre hasil GraphQL",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Cleanup genre GQL berhasil (200)\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "x-api-key", "value": "{{apiKey}}" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": "{{baseUrl}}/v2/genre/{{gqlGenreId}}"
       }
     }
   ]

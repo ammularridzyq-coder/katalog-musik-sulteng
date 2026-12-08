@@ -29,10 +29,15 @@ async function tangani(req, res, url, bagian, user, auth) {
   const sumber = SUMBER[namaSumber];
   const metode = req.method;
 
+  // Aturan RBAC:
+  // - GET: semua user terautentikasi
+  // - POST / PUT pada album & lagu: admin atau editor
+  // - DELETE dan resource lainnya (genre, musisi): khusus admin
   if (metode !== 'GET') {
-    auth.requireRole(user, ['admin']);
+    const bolehEditor = (metode === 'POST' || metode === 'PUT') && (namaSumber === 'album' || namaSumber === 'lagu');
+    auth.requireRole(user, bolehEditor ? ['admin', 'editor'] : ['admin']);
   }
-  
+
   if (id === undefined) {
     // GET /v2/{sumber} : daftar (bisa difilter lewat query string)
     if (metode === 'GET') {

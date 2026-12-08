@@ -53,6 +53,8 @@ const schema = buildSchema(`
 
   type Mutation {
     tambahGenre(nama: String!, kategori: String!): Genre
+    tambahAlbum(judul: String!, tahun: Int!, musisiId: Int!): Album
+    tambahLagu(judul: String!, durasiDetik: Int!, albumId: Int!): Lagu
   }
 `);
 
@@ -121,11 +123,21 @@ const rootValue = {
   musisi: ({ id }) => bungkusMusisi(musisi.ambil(id)),
   album: ({ id }) => bungkusAlbum(album.ambil(id)),
 
-  // 3. Mutation dengan pemeriksaan login & role (admin) melalui service.js
+  // 3. Mutation dengan pemeriksaan login & role
   tambahGenre: ({ nama, kategori }, context) => {
     context.auth.requireRole(context.user, ['admin']);
     const baru = genre.tambah({ nama, kategori });
     return bungkusGenre(baru);
+  },
+  tambahAlbum: ({ judul, tahun, musisiId }, context) => {
+    context.auth.requireRole(context.user, ['admin', 'editor']);
+    const baru = album.tambah({ judul, tahun, musisiId });
+    return bungkusAlbum(baru);
+  },
+  tambahLagu: ({ judul, durasiDetik, albumId }, context) => {
+    context.auth.requireRole(context.user, ['admin', 'editor']);
+    const baru = lagu.tambah({ judul, durasiDetik, albumId });
+    return bungkusLagu(baru);
   },
 };
 
